@@ -460,15 +460,40 @@ class PlaylistGenerator:
 
         try:
             logging.info("Requesting authentication signature...")
-            # Disable SSL verification
-            response = _http_session.post(url, json=data, headers=headers, timeout=10, verify=False)
-            response.raise_for_status()
-            sig = response.json().get("addonSig")
-            if sig:
-                self._auth_cache["sig"] = sig
-                self._auth_cache["timestamp"] = time.time()
-                logging.info("Signature received successfully.")
-            return sig
+
+            for attempt in range(1, 4):
+                try:
+                    response = _http_session.post(
+                        url,
+                        json=data,
+                        headers=headers,
+                        timeout=(20, 30),
+                        verify=False
+                    )
+
+                    response.raise_for_status()
+                    sig = response.json().get("addonSig")
+
+                    if sig:
+                        self._auth_cache["sig"] = sig
+                        self._auth_cache["timestamp"] = time.time()
+                        logging.info("Signature received successfully.")
+                        return sig
+
+                    logging.error("Authentication signature missing.")
+                    return None
+
+                except requests.exceptions.RequestException as e:
+                    logging.warning(
+                        f"Authentication attempt {attempt}/3 failed: {e}"
+                    )
+
+                    if attempt < 3:
+                        time.sleep(5 * attempt)
+
+            logging.error("Authentication failed after 3 attempts.")
+            return None
+
         except Exception as e:
             logging.error(f"Error getting auth signature: {e}")
             return None
