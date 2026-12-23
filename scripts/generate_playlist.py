@@ -38,6 +38,7 @@ def main():
         logger.error("No valid channels after processing.")
         sys.exit(1)
 
+    # Firma corretta: (channels, output_path, groups=...)
     if not gen.generate_m3u8(processed, args.output, groups=args.groups):
         logger.error("Failed to write playlist.")
         sys.exit(1)
