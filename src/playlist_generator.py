@@ -424,7 +424,7 @@ class PlaylistGenerator:
         self._logos_cache = None
 
     def _get_auth_signature(self):
-    """Get authentication signature using updated VYPN endpoints."""
+        """Get authentication signature using updated VYPN endpoints."""
         import uuid
 
         current_timestamp = int(time.time() * 1000)
