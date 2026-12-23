@@ -43,10 +43,12 @@ CATALOG_URLS = [
 ]
 
 # Mirror per l'endpoint indice /live2/index (non richiede token)
+# Mirror per l'endpoint indice /live2/index (non richiede token)
+# Domini allineati a quelli usati dal plugin Enigma2 (PR #74)
 VAVOO_INDEX_SITES = [
-    "https://www2.vavoo.to",
-    "https://www2.vavoo.net",
-    "https://www2.voltop.net",
+    "https://vavoo.to",
+    "https://vavoo.net",
+    "https://voltop.net",
 ]
 
 GROUPS = ["Italy"]
