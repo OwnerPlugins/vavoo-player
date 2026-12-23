@@ -36,7 +36,6 @@ CATALOG_URLS = [
     ("https://kool.to/mediahubmx-catalog.json", True),
 ]
 
-# Domini allineati al plugin Enigma2 (senza prefisso www2)
 VAVOO_INDEX_SITES = [
     "https://vavoo.to",
     "https://vavoo.net",
@@ -81,9 +80,7 @@ class PlaylistGenerator:
     def __init__(self):
         self._auth_cache: Dict[str, Any] = {"sig": None, "timestamp": 0.0}
         self._logos_cache: Optional[Dict[str, str]] = None
-        # Circuit breaker: fonti catalog già fallite in questa run
         self._dead_catalog_urls: set = set()
-        # Cache dei canali già scaricati (per ricerca RSI locale)
         self._cached_channels: List[Dict[str, Any]] = []
 
     # ------------------------------------------------------------------
@@ -164,7 +161,6 @@ class PlaylistGenerator:
     # QUERY CATALOGO (con circuit breaker)
     # ------------------------------------------------------------------
     def _query_catalog(self, catalog_url, requires_token, group, search="", max_retries=2):
-        # Circuit breaker: se già fallita in questa run, salta
         if catalog_url in self._dead_catalog_urls:
             logging.info("Fonte %s marcata come morta, salto.", catalog_url)
             return []
@@ -298,10 +294,8 @@ class PlaylistGenerator:
             else:
                 all_channels.extend(group_channels)
 
-        # Salva cache locale per ricerca RSI
         self._cached_channels = list(all_channels)
 
-        # Ricerca RSI: prima locale (istantanea), poi fallback (solo fonti vive)
         rsi_channels = self.brute_force_search_rsi()
         for rsi_ch in rsi_channels:
             key = (rsi_ch["name"], rsi_ch["url"])
@@ -319,7 +313,6 @@ class PlaylistGenerator:
         found: List[Dict[str, Any]] = []
         seen_urls_rsi: set = set()
 
-        # 1) Ricerca LOCALE sui canali già scaricati (istantanea, zero rete)
         logging.info("Ricerca RSI locale su %d canali in cache...", len(self._cached_channels))
         for ch in self._cached_channels:
             name = ch.get("name", "") or ""
@@ -335,7 +328,6 @@ class PlaylistGenerator:
             logging.info("RSI trovati localmente: %d canali.", len(found))
             return found
 
-        # 2) Fallback: ricerca via indice /live2/index (unico endpoint vivo)
         logging.info("RSI non trovati in cache, provo via indice...")
         idx_channels = self._fetch_from_vavoo_index("all")
         for ch in idx_channels:
@@ -349,7 +341,7 @@ class PlaylistGenerator:
         return found
 
     # ------------------------------------------------------------------
-    # PROCESS + M3U
+    # PROCESS + M3U (con filtro groups)
     # ------------------------------------------------------------------
     def _build_logos_cache(self) -> Dict[str, str]:
         if self._logos_cache is not None:
@@ -366,13 +358,17 @@ class PlaylistGenerator:
         self._logos_cache = cache
         return cache
 
-    def process_channels(self, channels: List[Dict[str, Any]]) -> List[Channel]:
+    def process_channels(self, channels: List[Dict[str, Any]], groups: Optional[List[str]] = None) -> List[Channel]:
         result, seen = [], set()
         logos = self._build_logos_cache()
+        allowed = set(g.lower() for g in groups) if groups else None
+
         for ch in channels:
             name = (ch.get("name") or "").strip()
             url = (ch.get("url") or "").strip()
             if not name or not url:
+                continue
+            if allowed and (ch.get("group") or "").lower() not in allowed:
                 continue
             key = (name.upper(), url)
             if key in seen:
@@ -387,11 +383,21 @@ class PlaylistGenerator:
         return result
 
     def generate_m3u8(self, channels: List[Channel], output_path: str,
+                      groups: Optional[List[str]] = None,
                       epg_url: str = "https://raw.githubusercontent.com/mich-de/vavoo-player/master/epg.xml") -> bool:
+        """
+        Scrive la playlist M3U8.
+        `groups` è opzionale: se fornito, filtra i canali per gruppo.
+        """
+        filtered = channels
+        if groups:
+            allowed = set(g.lower() for g in groups)
+            filtered = [c for c in channels if c.group.lower() in allowed]
+
         try:
             with open(output_path, "w", encoding="utf-8") as f:
                 f.write(f'#EXTM3U x-tvg-url="{epg_url}"\n')
-                for ch in channels:
+                for ch in filtered:
                     f.write("#EXTVLCOPT:http-user-agent=okhttp/4.11.0\n")
                     f.write("#EXTVLCOPT:http-reconnect=true\n")
                     f.write("#EXTVLCOPT:network-caching=3000\n")
@@ -401,7 +407,7 @@ class PlaylistGenerator:
                         f'channel="{ch.tvg_id}" group-title="{ch.group}",{ch.clean_name}\n'
                     )
                     f.write(f"{ch.url}\n")
-            logging.info("Playlist scritta in %s", output_path)
+            logging.info("Playlist scritta in %s (%d canali)", output_path, len(filtered))
             return True
         except Exception as e:
             logging.error("Errore scrittura playlist: %s", e)
