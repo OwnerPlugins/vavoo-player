@@ -18,7 +18,10 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # --- CONSTANTS ---
 USER_AGENT = "okhttp/4.11.0"
-API_BASE = "https://www.lokke.app/api"
+PING_URLS = [
+    "https://www.vavoo.tv/api/app/ping",
+    "https://www.vypn.net/api/app/ping"
+]
 VAOO_URL = "https://vavoo.to/mediahubmx-catalog.json"
 
 # Reusable session for connection pooling
