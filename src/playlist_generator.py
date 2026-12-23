@@ -413,6 +413,7 @@ class PlaylistGenerator:
     """
     Handles fetching channels from Vavoo API and generating M3U8 playlists.
     """
+
     def __init__(self):
         self._auth_cache = {
             "sig": None,
@@ -420,117 +421,117 @@ class PlaylistGenerator:
         }
         from src.data_manager import DataManager
         self.dm = DataManager()
-        self._logos_cache = None  # Cache for logo file lookup
+        self._logos_cache = None
 
-def _get_auth_signature(self):
+    def _get_auth_signature(self):
     """Get authentication signature using updated VYPN endpoints."""
-    import uuid
+        import uuid
 
-    current_timestamp = int(time.time() * 1000)
+        current_timestamp = int(time.time() * 1000)
 
-    urls = [
-        "https://www.vavoo.tv/api/app/ping",
-        "https://www.vypn.net/api/app/ping"
-    ]
+        urls = [
+            "https://www.vavoo.tv/api/app/ping",
+            "https://www.vypn.net/api/app/ping"
+        ]
 
-    unique_id = str(uuid.uuid4())
+        unique_id = str(uuid.uuid4())
 
-    data = {
-        "token": "",
-        "reason": "app-focus",
-        "locale": "it",
-        "theme": "dark",
-        "metadata": {
-            "device": {
-                "type": "phone",
-                "uniqueId": unique_id
+        data = {
+            "token": "",
+            "reason": "app-focus",
+            "locale": "it",
+            "theme": "dark",
+            "metadata": {
+                "device": {
+                    "type": "phone",
+                    "uniqueId": unique_id
+                },
+                "os": {
+                    "name": "android",
+                    "version": "14",
+                    "abis": ["arm64-v8a"],
+                    "host": "android"
+                },
+                "app": {
+                    "platform": "android"
+                },
+                "version": {
+                    "package": "net.vypn.app",
+                    "binary": "1.4.1",
+                    "js": "1.4.1"
+                }
             },
-            "os": {
-                "name": "android",
-                "version": "14",
-                "abis": ["arm64-v8a"],
-                "host": "android"
+            "appFocusTime": 0,
+            "playerActive": False,
+            "playDuration": 0,
+            "devMode": False,
+            "hasAddon": True,
+            "castConnected": False,
+            "package": "net.vypn.app",
+            "version": "1.4.1",
+            "process": "app",
+            "firstAppStart": current_timestamp - 86400000,
+            "lastAppStart": current_timestamp,
+            "ipLocation": None,
+            "adblockEnabled": True,
+            "migrationApplied": False,
+            "migrationTargetInstalled": False,
+            "proxy": {
+                "supported": ["ss"],
+                "engine": "Mu",
+                "ssVersion": "2022",
+                "enabled": False,
+                "autoServer": True,
+                "id": ""
             },
-            "app": {
-                "platform": "android"
-            },
-            "version": {
-                "package": "net.vypn.app",
-                "binary": "1.4.1",
-                "js": "1.4.1"
+            "iap": {
+                "supported": False,
+                "error": ""
             }
-        },
-        "appFocusTime": 0,
-        "playerActive": False,
-        "playDuration": 0,
-        "devMode": False,
-        "hasAddon": True,
-        "castConnected": False,
-        "package": "net.vypn.app",
-        "version": "1.4.1",
-        "process": "app",
-        "firstAppStart": current_timestamp - 86400000,
-        "lastAppStart": current_timestamp,
-        "ipLocation": None,
-        "adblockEnabled": True,
-        "migrationApplied": False,
-        "migrationTargetInstalled": False,
-        "proxy": {
-            "supported": ["ss"],
-            "engine": "Mu",
-            "ssVersion": "2022",
-            "enabled": False,
-            "autoServer": True,
-            "id": ""
-        },
-        "iap": {
-            "supported": False,
-            "error": ""
         }
-    }
 
-    headers = {
-        "user-agent": "okhttp/4.11.0",
-        "accept": "application/json",
-        "content-type": "application/json; charset=utf-8",
-        "accept-encoding": "gzip"
-    }
+        headers = {
+            "user-agent": "okhttp/4.11.0",
+            "accept": "application/json",
+            "content-type": "application/json; charset=utf-8",
+            "accept-encoding": "gzip"
+        }
 
-    logging.info("Requesting authentication signature...")
+        logging.info("Requesting authentication signature...")
 
-    for url in urls:
-        try:
-            logging.info("Trying authentication endpoint: %s", url)
+        for url in urls:
+            try:
+                logging.info("Trying authentication endpoint: %s", url)
 
-            response = _http_session.post(
-                url,
-                json=data,
-                headers=headers,
-                timeout=15
-            )
+                response = _http_session.post(
+                    url,
+                    json=data,
+                    headers=headers,
+                    timeout=15
+                )
 
-            response.raise_for_status()
+                response.raise_for_status()
 
-            result = response.json()
-            sig = result.get("addonSig") or result.get("mhub")
+                result = response.json()
+                sig = result.get("addonSig") or result.get("mhub")
 
-            if sig:
-                self._auth_cache["sig"] = sig
-                self._auth_cache["timestamp"] = time.time()
+                if sig:
+                    self._auth_cache["sig"] = sig
+                    self._auth_cache["timestamp"] = time.time()
 
-                logging.info("Authentication signature received successfully.")
-                return sig
+                    logging.info("Authentication signature received successfully.")
+                    return sig
 
-            logging.warning("No signature returned by %s", url)
+                logging.warning("No signature returned by %s", url)
 
-        except requests.exceptions.RequestException as e:
-            logging.warning("Authentication endpoint failed: %s", e)
+            except requests.exceptions.RequestException as e:
+                logging.warning("Authentication endpoint failed: %s", e)
 
-        except ValueError as e:
-            logging.warning("Invalid authentication response: %s", e)
+            except ValueError as e:
+                logging.warning("Invalid authentication response: %s", e)
 
-    logging.error("All authentication endpoints failed.")
-    return None
+        logging.error("All authentication endpoints failed.")
+        return None
 
     def get_signature(self, max_age_seconds=600):
         """Returns a valid signature, refreshing if expired."""
