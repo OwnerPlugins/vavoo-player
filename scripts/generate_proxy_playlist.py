@@ -51,17 +51,22 @@ def generate_proxy_playlist(output_path="playlist_proxy.m3u8", groups=None, prox
                 encoded_url = encode_url_for_proxy(ch["url"])
                 stream_url = f"{proxy_url}/stream/{encoded_url}"
 
+                ch_group = ch.get("group") or "Italy"
+                ch_name = ch.get("clean_name") or ch.get("name", "")
+                ch_tvg_id = ch.get("tvg_id", "")
+                ch_logo = ch.get("logo", "")
+
                 f.write("#EXTVLCOPT:http-user-agent=okhttp/4.11.0\n")
                 f.write("#EXTVLCOPT:http-reconnect=true\n")
                 f.write("#EXTVLCOPT:network-caching=3000\n")
 
                 header = (
-                    f'#EXTINF:-1 tvg-id="{ch.get("tvg_id", "")}" '
-                    f'tvg-name="{ch.get("clean_name", ch["name"])}" '
-                    f'tvg-logo="{ch.get("logo", "")}" '
-                    f'channel="{ch.get("tvg_id", "")}" '
-                    f'group-title="{ch.get("group", group)}",'
-                    f'{ch.get("clean_name", ch["name"])}'
+                    f'#EXTINF:-1 tvg-id="{ch_tvg_id}" '
+                    f'tvg-name="{ch_name}" '
+                    f'tvg-logo="{ch_logo}" '
+                    f'channel="{ch_tvg_id}" '
+                    f'group-title="{ch_group}",'
+                    f'{ch_name}'
                 )
                 f.write(f"{header}\n")
                 f.write(f"{stream_url}\n")
