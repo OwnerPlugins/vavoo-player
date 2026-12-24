@@ -412,3 +412,9 @@ class PlaylistGenerator:
         except Exception as e:
             logging.error("Errore scrittura playlist: %s", e)
             return False
+
+# ------------------------------------------------------------------
+# EPG mapping (channel name -> EPG ID). Populate if you want to filter
+# the merged EPG to specific channels. Left empty for now.
+# ------------------------------------------------------------------
+EPG_MAP: Dict[str, str] = {}
